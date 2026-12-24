@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user identity and role metadata (PII kept private to owner and admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Proprietor or authorized admin UID marker for RBAC lookups.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "label": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer project enquiry record linked to optional customer UID and uploaded files.",
+      "type": "object",
+      "properties": {
+        "referenceNo": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "service": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "preferredMaterial": { "type": "string", "maxLength": 100 },
+        "approximateDimensions": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "expectedRequirements": { "type": "string", "maxLength": 1000 },
+        "siteVisitRequested": { "type": "boolean" },
+        "additionalNotes": { "type": "string", "maxLength": 1500 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "New",
+            "Under Review",
+            "Info Requested",
+            "Site Visit Pending",
+            "Quotation Prepared",
+            "Closed"
+          ]
+        },
+        "fileCount": { "type": "number" },
+        "adminNotes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceNo",
+        "customerName",
+        "phone",
+        "email",
+        "location",
+        "service",
+        "description",
+        "siteVisitRequested",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UploadedFile": {
+      "title": "UploadedFile",
+      "description": "Metadata for customer-uploaded site photos, drawings, PDFs, or BOQ documents.",
+      "type": "object",
+      "properties": {
+        "fileId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "enquiryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "originalName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "sizeBytes": { "type": "number" },
+        "category": { "type": "string", "enum": ["site_photo", "reference", "drawing", "boq", "other"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileId", "enquiryId", "originalName", "mimeType", "sizeBytes", "category", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Proprietor-managed fabrication and installation project record.",
+      "type": "object",
+      "properties": {
+        "projectCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "enquiryId": { "type": "string", "maxLength": 128 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Enquiry Received",
+            "Site Visit Pending",
+            "Under Review",
+            "Quotation Prepared",
+            "Awaiting Customer Confirmation",
+            "In Progress",
+            "Installation",
+            "Completed",
+            "On Hold"
+          ]
+        },
+        "customerVisibleUpdate": { "type": "string", "maxLength": 1500 },
+        "internalNotes": { "type": "string", "maxLength": 3000 },
+        "installationDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectCode", "title", "customerName", "category", "status", "createdAt", "updatedAt"]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Company project media item; only approved items are visible publicly.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Stainless Steel",
+            "Glass Railings",
+            "Staircase Railings",
+            "Balcony Railings",
+            "Industrial Fabrication",
+            "Structural Fabrication"
+          ]
+        },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mediaUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "locationLabel": { "type": "string", "maxLength": 120 },
+        "approved": { "type": "boolean" },
+        "isCompanyProject": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "mediaType", "mediaUrl", "approved", "isCompanyProject", "createdAt", "updatedAt"]
+    },
+    "Quotation": {
+      "title": "Quotation",
+      "description": "Manual proprietor quotation record with line items, GST, and payment stage configuration.",
+      "type": "object",
+      "properties": {
+        "quotationNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "revision": { "type": "number" },
+        "enquiryId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 254 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "customerLocation": { "type": "string", "maxLength": 240 },
+        "service": { "type": "string", "maxLength": 100 },
+        "materialSummary": { "type": "string", "maxLength": 240 },
+        "dimensionsSummary": { "type": "string", "maxLength": 300 },
+        "gstPercent": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Under Review", "Approved", "Shared with Customer", "Superseded"]
+        },
+        "sharedWithCustomer": { "type": "boolean" },
+        "terms": { "type": "string", "maxLength": 2500 },
+        "advanceStageNote": { "type": "string", "maxLength": 240 },
+        "progressStageNote": { "type": "string", "maxLength": 240 },
+        "finalStageNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "quotationNumber",
+        "revision",
+        "customerName",
+        "service",
+        "gstPercent",
+        "subtotal",
+        "taxAmount",
+        "grandTotal",
+        "status",
+        "sharedWithCustomer",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CadJob": {
+      "title": "CadJob",
+      "description": "STRICTLY PROPRIETOR-ONLY AI-assisted photo-to-CAD job and calibrated technical drawing metadata.",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sourceFileId": { "type": "string", "maxLength": 128 },
+        "sourceImageName": { "type": "string", "maxLength": 200 },
+        "railingType": {
+          "type": "string",
+          "enum": ["straight", "staircase", "balcony", "glass_spigot", "industrial_safety"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Preliminary",
+            "Generated",
+            "Under Review",
+            "Requires Correction",
+            "Approved",
+            "Rejected"
+          ]
+        },
+        "revision": { "type": "number" },
+        "aiAnalysisSummary": { "type": "string", "maxLength": 4000 },
+        "confirmedLengthMm": { "type": "number" },
+        "confirmedHeightMm": { "type": "number" },
+        "confirmedPostCount": { "type": "number" },
+        "stairAngleDeg": { "type": "number" },
+        "glassThicknessMm": { "type": "number" },
+        "materialGrade": { "type": "string", "maxLength": 80 },
+        "finish": { "type": "string", "maxLength": 80 },
+        "proprietorNotes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enquiryId", "railingType", "status", "revision", "createdAt", "updatedAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Configurable business defaults (verified business identity stays immutable in code).",
+      "type": "object",
+      "properties": {
+        "defaultGstPercent": { "type": "number" },
+        "quotationPrefix": { "type": "string", "maxLength": 20 },
+        "defaultTerms": { "type": "string", "maxLength": 3000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["defaultGstPercent", "quotationPrefix", "defaultTerms", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Operational notification record for admin or customer.",
+      "type": "object",
+      "properties": {
+        "recipientType": { "type": "string", "enum": ["admin", "customer"] },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 500 },
+        "relatedType": { "type": "string", "maxLength": 40 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientType", "title", "message", "read", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Proprietor-only audit trail for important administrative actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles; PII strictly isolated to owner and proprietor admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Authorized proprietor/admin role lookup documents."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Customer project enquiries; customers may only read their own."
+    },
+    "/enquiries/{enquiryId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/UploadedFile" },
+      "description": "Uploaded file metadata attached to an enquiry."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Project tracking records."
+    },
+    "/portfolioItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PortfolioItem" },
+      "description": "Company project media; public read allowed strictly where approved == true."
+    },
+    "/quotations/{quotationId}": {
+      "schema": { "$ref": "#/entities/Quotation" },
+      "description": "Manual quotations; customers can only read those explicitly shared with them."
+    },
+    "/cadJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/CadJob" },
+      "description": "STRICTLY PROPRIETOR-ONLY CAD engineering jobs and measurements."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Business settings configurable by proprietor."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Role-scoped operational notifications."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable proprietor-only audit log entries."
+    }
+  }
+}

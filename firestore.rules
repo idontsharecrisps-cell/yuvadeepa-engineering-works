@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'cakecarnival7@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isOwner(uid) && isVerified()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == 'customer'
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(uid) && (
+        isAdmin() || (
+          isOwner(uid) && isVerified()
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && (
+        isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isValidId(enquiryId)
+        && request.resource.data.referenceNo is string
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 120
+        && request.resource.data.phone is string
+        && request.resource.data.email is string
+        && request.resource.data.location is string
+        && request.resource.data['service'] is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.siteVisitRequested is bool
+        && request.resource.data.status == 'New'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          request.resource.data.customerUid == null ||
+          (isSignedIn() && request.resource.data.customerUid == request.auth.uid)
+        );
+      allow update: if isValidId(enquiryId) && (
+        isAdmin() || (
+          isSignedIn()
+          && resource.data.customerUid == request.auth.uid
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['additionalNotes', 'approximateDimensions', 'fileCount', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(enquiryId) && isAdmin();
+
+      match /files/{fileId} {
+        allow get: if isValidId(enquiryId) && isValidId(fileId) && (
+          isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/enquiries/$(enquiryId)).data.customerUid == request.auth.uid)
+        );
+        allow list: if isAdmin() || (
+          isSignedIn() && get(/databases/$(database)/documents/enquiries/$(enquiryId)).data.customerUid == request.auth.uid
+        );
+        allow create: if isValidId(enquiryId) && isValidId(fileId)
+          && request.resource.data.fileId is string
+          && request.resource.data.enquiryId == enquiryId
+          && request.resource.data.originalName is string
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isValidId(enquiryId) && isValidId(fileId) && isAdmin();
+      }
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create, update, delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /portfolioItems/{itemId} {
+      allow get: if isValidId(itemId) && (resource.data.approved == true || isAdmin());
+      allow list: if resource.data.approved == true || isAdmin();
+      allow create, update, delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /quotations/{quotationId} {
+      allow get: if isValidId(quotationId) && (
+        isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid && resource.data.sharedWithCustomer == true)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.customerUid == request.auth.uid && resource.data.sharedWithCustomer == true
+      );
+      allow create, update, delete: if isValidId(quotationId) && isAdmin();
+    }
+
+    match /cadJobs/{jobId} {
+      allow get: if isValidId(jobId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(jobId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        isAdmin() || (isSignedIn() && resource.data.recipientType == 'customer' && resource.data.recipientUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.recipientType == 'customer' && resource.data.recipientUid == request.auth.uid
+      );
+      allow create: if isValidId(notificationId)
+        && request.resource.data.title is string
+        && request.resource.data.message is string
+        && request.resource.data['read'] is bool
+        && request.resource.data.createdAt == request.time
+        && (isAdmin() || (request.resource.data.recipientType == 'admin' && request.resource.data['read'] == false));
+      allow update: if isValidId(notificationId) && (
+        isAdmin() || (
+          isSignedIn()
+          && resource.data.recipientType == 'customer'
+          && resource.data.recipientUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        )
+      );
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
