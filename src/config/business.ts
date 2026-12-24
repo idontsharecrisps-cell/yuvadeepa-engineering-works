@@ -12,7 +12,7 @@ export const BUSINESS_INFO = {
   },
 } as const;
 
-export const PROPRIETOR_BOOTSTRAP_EMAIL = 'cakecarnival7@gmail.com';
+export const PROPRIETOR_BOOTSTRAP_EMAIL = 'yuvadeepaengineers@gmail.com';
 
 export interface ServiceDefinition {
   id: string;
