@@ -53,16 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           nextUser.email?.toLowerCase() === PROPRIETOR_BOOTSTRAP_EMAIL &&
           nextUser.emailVerified;
 
-        let adminFlag = isBootstrappedAdmin;
-        if (!adminFlag) {
-          try {
-            const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
-            adminFlag = adminDoc.exists();
-          } catch {
-            adminFlag = false;
-          }
-        }
-        setIsAdmin(adminFlag);
+        setIsAdmin(isBootstrappedAdmin);
 
         const userRef = doc(db, 'users', nextUser.uid);
         const snap = await getDoc(userRef);
